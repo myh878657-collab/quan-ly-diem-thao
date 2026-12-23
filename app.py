@@ -1,57 +1,27 @@
-import hmac
-import streamlit as st
+
+  
+
+
 import pandas as pd
 import matplotlib.pyplot as plt
+import streamlit as st
 
-HO_TEN_SV = "NGUYEN LE PHUONG THAO "
+HO_TEN = "Nguyễn Lê Phương Thảo"
 MSSV = "082308008851"
 
-st.set_page_config(page_title="Quản lý điểm sinh viên", layout="wide")
-st.title("QUẢN LÝ ĐIỂM SINH VIÊN")
+st.set_page_config(page_title="Quản lý điểm sinh viên")
 
-TAI_KHOAN = {"admin": "123456"}
-try:
-    TAI_KHOAN = dict(st.secrets["users"])  
-except Exception:
-    pass
+du_lieu = {
+    "Ho_ten": ["Nguyễn Văn An", "Trần Thị Bình", "Lê Văn Cường", "Phạm Thị Dung", "Hoàng Văn Em",
+               "Vũ Thị Phương", "Nguyễn Minh Quân", "Đặng Thị Hồng", "Bùi Văn Khoa", "Lê Thị Lan"],
+    "Chuyen_can": [8.5, 9.0, 7.0, 6.5, 8.0, 7.5, 9.5, 5.0, 8.0, 7.0],
+    "Giua_ky": [7.5, 8.0, 6.0, 5.5, 7.0, 8.5, 9.0, 6.5, 7.5, 6.5],
+    "Cuoi_ky": [8.0, 8.5, 6.5, 7.0, 7.5, 9.0, 8.5, 7.0, 8.0, 7.5],
+}
+df = pd.DataFrame(du_lieu)
 
-if "da_dang_nhap" not in st.session_state:
-    st.session_state["da_dang_nhap"] = False
+df["Tong_ket"] = (0.2 * df["Chuyen_can"] + 0.3 * df["Giua_ky"] + 0.5 * df["Cuoi_ky"]).round(2)
 
-if not st.session_state["da_dang_nhap"]:
-    st.subheader("Đăng nhập")
-    with st.form("form_dang_nhap"):
-        ten_dn = st.text_input("Tên đăng nhập")
-        mat_khau = st.text_input("Mật khẩu", type="password")
-        nut = st.form_submit_button("Đăng nhập")
-    if nut:
-        if ten_dn in TAI_KHOAN and hmac.compare_digest(str(TAI_KHOAN[ten_dn]), mat_khau):
-            st.session_state["da_dang_nhap"] = True
-            st.session_state["ten_dn"] = ten_dn
-            st.rerun()
-        else:
-            st.error("Sai tên đăng nhập hoặc mật khẩu!")
-    st.stop()   # chưa đăng nhập thì dừng, không hiện nội dung bên dưới
-
-st.sidebar.write(f"Xin chào, **{st.session_state['ten_dn']}**")
-if st.sidebar.button("Đăng xuất"):
-    st.session_state["da_dang_nhap"] = False
-    st.rerun()
-# ====== HẾT PHẦN ĐĂNG NHẬP ======
-
-data = {"Ho_ten": ["Nguyễn Hoài An", "Trần Văn Bình", "Đặng Cẩm Chi", "Đỗ Hoàng Dũng", "Nguyễn Hoàng Hà",
-                   "Ngô Ngọc Lan", "Trần Duy Minh", "Đỗ Nhựt Nam", "Nguyễn Tấn Phúc", "Dương Thị Thu Trang"],
-        "Chuyen_can": [9.0, 8.5, 7.5, 6.0, 9.5, 5.5, 8.0, 4.5, 7.0, 8.8],
-        "Giua_ky":    [8.0, 7.5, 6.5, 5.5, 9.0, 5.0, 7.0, 4.0, 6.5, 8.2],
-        "Cuoi_ky":    [8.5, 8.0, 7.0, 5.0, 9.2, 4.5, 7.5, 3.5, 6.0, 8.6]}
-
-df = pd.DataFrame(data)
-
-df["Tong_ket"] = (
-    0.20 * df["Chuyen_can"]
-    + 0.30 * df["Giua_ky"]
-    + 0.50 * df["Cuoi_ky"]
-).round(2)
 
 def xep_loai(diem):
     if diem >= 8.5:
@@ -63,48 +33,51 @@ def xep_loai(diem):
     else:
         return "Yếu"
 
+
 df["Xep_loai"] = df["Tong_ket"].apply(xep_loai)
 
-diem_tb = df["Tong_ket"].mean()
-sv_cao_nhat = df.loc[df["Tong_ket"].idxmax()]
-sv_thap_nhat = df.loc[df["Tong_ket"].idxmin()]
-so_sv_dat = (df["Tong_ket"] >= 5.0).sum()
-
-ten_cot = {"Ho_ten": "Họ tên", "Chuyen_can": "Chuyên cần",
-           "Giua_ky": "Giữa kỳ", "Cuoi_ky": "Cuối kỳ",
-           "Tong_ket": "Tổng kết", "Xep_loai": "Xếp loại"}
+st.title("QUẢN LÝ ĐIỂM SINH VIÊN-")
 
 st.subheader("Bảng điểm")
-st.dataframe(df.rename(columns=ten_cot), hide_index=True)
+bang = df.rename(columns={
+    "Ho_ten": "Họ tên",
+    "Chuyen_can": "Chuyên cần",
+    "Giua_ky": "Giữa kỳ",
+    "Cuoi_ky": "Cuối kỳ",
+    "Tong_ket": "Tổng kết",
+    "Xep_loai": "Xếp loại",
+})
+st.dataframe(bang, hide_index=True)
 
 st.subheader("Thống kê")
-c1, c2 = st.columns(2)
-c1.metric("Điểm trung bình của lớp", f"{diem_tb:.2f}")
-c2.metric("Số sinh viên đạt", f"{so_sv_dat}/{len(df)}")
-st.success(f"Cao nhất: {sv_cao_nhat['Ho_ten']} - {sv_cao_nhat['Tong_ket']}")
-st.warning(f"Thấp nhất: {sv_thap_nhat['Ho_ten']} - {sv_thap_nhat['Tong_ket']}")
+diem_trung_binh = df["Tong_ket"].mean()
+sv_cao_nhat = df.loc[df["Tong_ket"].idxmax()]
+sv_thap_nhat = df.loc[df["Tong_ket"].idxmin()]
+so_sv_dat = int((df["Tong_ket"] >= 5).sum())
+
+st.write("Điểm trung bình của lớp:", round(diem_trung_binh, 2))
+st.write("Sinh viên có điểm tổng kết cao nhất:", sv_cao_nhat["Ho_ten"], "-", sv_cao_nhat["Tong_ket"])
+st.write("Sinh viên có điểm tổng kết thấp nhất:", sv_thap_nhat["Ho_ten"], "-", sv_thap_nhat["Tong_ket"])
+st.write("Số sinh viên đạt:", so_sv_dat, "/", len(df))
 
 st.subheader("Tra cứu sinh viên")
-ten = st.selectbox("Chọn một sinh viên", df["Ho_ten"])
+ten = st.selectbox("Chọn sinh viên:", df["Ho_ten"])
 sv = df[df["Ho_ten"] == ten].iloc[0]
-cot = st.columns(5)
-for o, k in zip(cot, ["Chuyen_can", "Giua_ky", "Cuoi_ky", "Tong_ket", "Xep_loai"]):
-    o.metric(ten_cot[k], str(sv[k]))
+st.write("Điểm chuyên cần:", sv["Chuyen_can"])
+st.write("Điểm giữa kỳ:", sv["Giua_ky"])
+st.write("Điểm cuối kỳ:", sv["Cuoi_ky"])
+st.write("Điểm tổng kết:", sv["Tong_ket"])
+st.write("Xếp loại:", sv["Xep_loai"])
 
 st.subheader("Biểu đồ điểm tổng kết")
-plt.figure(figsize=(10, 6))
-plt.barh(df["Ho_ten"], df["Tong_ket"], color="skyblue", edgecolor="navy")
-plt.gca().invert_yaxis()  
-plt.title("BIỂU ĐỒ ĐIỂM TỔNG KẾT CỦA 10 SINH VIÊN", fontsize=14, fontweight="bold")
-plt.xlabel("Điểm tổng kết", fontsize=12)
-plt.ylabel("Họ và tên sinh viên", fontsize=12)
-plt.xlim(0, 10)
-
-for index, value in enumerate(df["Tong_ket"]):
-    plt.text(value + 0.1, index, str(value), va="center")
-
+fig, ax = plt.subplots(figsize=(10, 6))
+ax.bar(df["Ho_ten"], df["Tong_ket"], color="steelblue")
+ax.set_title("BIỂU ĐỒ ĐIỂM TỔNG KẾT 10 SINH VIÊN")
+ax.set_xlabel("Họ và tên")
+ax.set_ylabel("Điểm tổng kết")
+ax.set_ylim(0, 10)
+plt.xticks(rotation=45, ha="right")
 plt.tight_layout()
-st.pyplot(plt.gcf())
+st.pyplot(fig)
 
-st.divider()
-st.caption(f"Người tạo: {HO_TEN_SV} - MSSV: {MSSV}")
+st.caption("Người tạo: " + HO_TEN + " - MSSV: " + MSSV)
